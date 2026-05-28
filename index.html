@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>LibManager Pro — Книжковий фонд</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="main-header">
+            <div class="header-container">
+                <div class="brand">
+                    <div class="brand-logo"><i class="fa-solid fa-book"></i></div>
+                    <span class="brand-name">LibManager <span class="accent-text">Pro</span></span>
+                </div>
+                <nav class="top-nav">
+                    <a href="main.html" class="nav-link">Головна</a>
+                    <a href="index.html" class="nav-link active">Книжковий фонд</a>
+                    <a href="visitors.html" class="nav-link">Клієнтська база</a>
+                    <a href="cards.html" class="nav-link">Абонементи</a>
+                    <a href="stats.html" class="nav-link">Аналітика</a>
+                </nav>
+                <div class="header-actions"><span class="system-badge">Вільний доступ</span></div>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="view-intro">
+                <div class="intro-text">
+                    <h1>Облік книжкового фонду</h1>
+                    <p>Керуйте каталогом, відстежуйте наявність та редагуйте екземпляри.</p>
+                </div>
+                <button class="btn btn-action-primary" onclick="openModal('book-modal')"><i class="fa-solid fa-plus"></i> Нове видання</button>
+            </div>
+
+            <div class="search-filter-bar">
+                <div class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-books" placeholder="Пошук за назвою, автором чи видавництвом..." oninput="renderBooks()">
+                </div>
+                <div class="select-wrapper">
+                    <select id="sort-books" onchange="renderBooks()">
+                        <option value="title">За назвою</option>
+                        <option value="author">За автором</option>
+                        <option value="qty">За наявністю</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="glass-table-container">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>Назва книги</th>
+                            <th>Автор</th>
+                            <th>Видавництво</th>
+                            <th>Загальний фонд</th>
+                            <th>Доступно</th>
+                            <th class="text-right">Управління</th>
+                        </tr>
+                    </thead>
+                    <tbody id="books-table-body"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="book-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="book-modal-title">Реєстрація видання</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="book-form">
+                <input type="hidden" id="book-id">
+                <div class="input-field">
+                    <label>Назва твору</label>
+                    <input type="text" id="book-title" required>
+                </div>
+                <div class="input-field">
+                    <label>Автор</label>
+                    <input type="text" id="book-author" required>
+                </div>
+                <div class="input-field">
+                    <label>Видавництво</label>
+                    <input type="text" id="book-publisher" required>
+                </div>
+                <div class="input-field">
+                    <label>Кількість примірників</label>
+                    <input type="number" id="book-qty" min="0" required>
+                </div>
+                <button type="submit" class="btn btn-submit">Зберегти у базу</button>
+            </form>
+        </div>
+    </div>
+    <script src="app.js"></script>
+
+    <script>
+        let books = JSON.parse(localStorage.getItem('books')) || [
+            { id: 1, title: 'Вбивство у "Східному експресі"', author: "Агата Крісті", publisher: "КСД", qty: 7, initialQty: 7 },
+    { id: 2, title: "І не лишилось жодного", author: "Агата Крісті", publisher: "КСД", qty: 2, initialQty: 3 },
+    { id: 3, title: "Світло в темряві", author: "Стейсі Віллінгем", publisher: "Vivat", qty: 4, initialQty: 4 },
+    { id: 4, title: "Секрет служниці", author: "Фріда Мак-Фадден", publisher: "Vivat", qty: 4, initialQty: 5 },
+    { id: 5, title: "Сім циферблатів", author: "Агата Крісті", publisher: "КСД", qty: 5, initialQty: 5 }
+        ];
+        let cards = JSON.parse(localStorage.getItem('cards')) || [];
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal() { 
+            document.getElementById('book-modal').style.display = 'none'; 
+            document.getElementById('book-form').reset();
+            document.getElementById('book-id').value = '';
+        }
+
+        function renderBooks() {
+            const tbody = document.getElementById('books-table-body');
+            const query = document.getElementById('search-books').value.toLowerCase();
+            const sortBy = document.getElementById('sort-books').value;
+
+            let filtered = books.filter(b => b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query) || b.publisher.toLowerCase().includes(query));
+            filtered.sort((a, b) => {
+                if (sortBy === 'title') return a.title.localeCompare(b.title);
+                if (sortBy === 'author') return a.author.localeCompare(b.author);
+                if (sortBy === 'qty') return b.qty - a.qty;
+            });
+
+            tbody.innerHTML = filtered.map(b => `
+                <tr>
+                    <td class="text-bold">${b.title}</td>
+                    <td>${b.author}</td>
+                    <td>${b.publisher}</td>
+                    <td>${b.initialQty} шт.</td>
+                    <td><span class="badge-status ${b.qty > 0 ? 'available' : 'empty'}">${b.qty > 0 ? b.qty + ' шт.' : 'Немає'}</span></td>
+                    <td class="text-right">
+                        <button class="action-icon-btn" onclick="editBook(${b.id})"><i class="fa-solid fa-pen"></i></button>
+                        <button class="action-icon-btn btn-trash" onclick="deleteBook(${b.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('book-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('book-id').value;
+            const title = document.getElementById('book-title').value.trim();
+            const author = document.getElementById('book-author').value.trim();
+            const publisher = document.getElementById('book-publisher').value.trim();
+            const qty = parseInt(document.getElementById('book-qty').value);
+
+            if(id) {
+                let b = books.find(x => x.id == id);
+                b.qty = b.qty + (qty - b.initialQty);
+                b.title = title; b.author = author; b.publisher = publisher; b.initialQty = qty;
+            } else {
+                books.push({ id: Date.now(), title, author, publisher, qty, initialQty: qty });
+            }
+            localStorage.setItem('books', JSON.stringify(books)); renderBooks(); closeModal();
+        });
+
+        function editBook(id) {
+            const b = books.find(x => x.id === id);
+            document.getElementById('book-id').value = b.id;
+            document.getElementById('book-title').value = b.title;
+            document.getElementById('book-author').value = b.author;
+            document.getElementById('book-publisher').value = b.publisher;
+            document.getElementById('book-qty').value = b.initialQty;
+            openModal('book-modal');
+        }
+
+        function deleteBook(id) {
+            if(cards.some(c => c.bookId === id && !c.returnDate)) { alert('Книга на руках у читача!'); return; }
+            if(confirm('Видалити книгу?')) {
+                books = books.filter(b => b.id !== id);
+                localStorage.setItem('books', JSON.stringify(books)); renderBooks();
+            }
+        }
+        window.onload = renderBooks;
+    </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>LibManager Pro — База читачів</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="main-header">
+            <div class="header-container">
+                <div class="brand"><div class="brand-logo"><i class="fa-solid fa-book"></i></div><span class="brand-name">LibManager <span class="accent-text">Pro</span></span></div>
+                <nav class="top-nav">
+                    <a href="main.html" class="nav-link">Головна</a>
+                    <a href="index.html" class="nav-link">Книжковий фонд</a>
+                    <a href="visitors.html" class="nav-link active">Клієнтська база</a>
+                    <a href="cards.html" class="nav-link">Абонементи</a>
+                    <a href="stats.html" class="nav-link">Аналітика</a>
+                </nav>
+                <div class="header-actions"><span class="system-badge">Вільний доступ</span></div>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="view-intro">
+                <div class="intro-text">
+                    <h1>Реєстр відвідувачів</h1>
+                    <p>Профілі та контакти користувачів бібліотечної мережі.</p>
+                </div>
+                <button class="btn btn-action-primary" onclick="openModal('visitor-modal')"><i class="fa-solid fa-user-plus"></i> Новий читач</button>
+            </div>
+
+            <div class="search-filter-bar">
+                <div class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-visitors" placeholder="Пошук за ім'ям чи номером телефону..." oninput="renderVisitors()">
+                </div>
+                <div class="select-wrapper">
+                    <select id="sort-visitors" onchange="renderVisitors()">
+                        <option value="id">За ID</option>
+                        <option value="name">За ім'ям</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="glass-table-container">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>ID Читача</th>
+                            <th>Повне ім'я (ПІБ)</th>
+                            <th>Контактний телефон</th>
+                            <th class="text-right">Управління</th>
+                        </tr>
+                    </thead>
+                    <tbody id="visitors-table-body"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="visitor-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Картка читача</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="visitor-form">
+                <input type="hidden" id="visitor-id">
+                <div class="input-field">
+                    <label>Повне ім'я відвідувача</label>
+                    <input type="text" id="visitor-name" required>
+                </div>
+                <div class="input-field">
+                    <label>Номер телефону</label>
+                    <input type="tel" id="visitor-phone" placeholder="+380" required>
+                </div>
+                <button type="submit" class="btn btn-submit">Зафіксувати зміни</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let visitors = JSON.parse(localStorage.getItem('visitors')) || [
+            { id: 1, name: "Басараб Анастасія", phone: "+380501234567" },
+    { id: 86953, name: "Бандура Марта", phone: "+380501234566" },
+    { id: 92382, name: "Олександр Мельник", phone: "+380501234565" },
+    { id: 24633, name: "Анна Коваленко", phone: "+380501244567" },
+    { id: 45212, name: "Андрій Ткаченко", phone: "+380501234667" }
+        ];
+        let cards = JSON.parse(localStorage.getItem('cards')) || [];
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal() { document.getElementById('visitor-modal').style.display = 'none'; document.getElementById('visitor-form').reset(); document.getElementById('visitor-id').value = ''; }
+
+        function renderVisitors() {
+            const tbody = document.getElementById('visitors-table-body');
+            const query = document.getElementById('search-visitors').value.toLowerCase();
+            const sortBy = document.getElementById('sort-visitors').value;
+
+            let filtered = visitors.filter(v => v.name.toLowerCase().includes(query) || v.phone.includes(query));
+            if(sortBy === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+            else filtered.sort((a,b) => a.id - b.id);
+
+            tbody.innerHTML = filtered.map(v => `
+                <tr>
+                    <td class="text-muted">#${v.id.toString().slice(-5)}</td>
+                    <td class="text-bold">${v.name}</td>
+                    <td>${v.phone}</td>
+                    <td class="text-right">
+                        <button class="action-icon-btn" onclick="editVisitor(${v.id})"><i class="fa-solid fa-user-gear"></i></button>
+                        <button class="action-icon-btn btn-trash" onclick="deleteVisitor(${v.id})"><i class="fa-solid fa-user-minus"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('visitor-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('visitor-id').value;
+            const name = document.getElementById('visitor-name').value.trim();
+            const phone = document.getElementById('visitor-phone').value.trim();
+
+            if(id) {
+                let v = visitors.find(x => x.id == id);
+                v.name = name; v.phone = phone;
+            } else {
+                visitors.push({ id: Date.now(), name, phone });
+            }
+            localStorage.setItem('visitors', JSON.stringify(visitors)); renderVisitors(); closeModal();
+        });
+
+        function editVisitor(id) {
+            const v = visitors.find(x => x.id === id);
+            document.getElementById('visitor-id').value = v.id;
+            document.getElementById('visitor-name').value = v.name;
+            document.getElementById('visitor-phone').value = v.phone;
+            openModal('visitor-modal');
+        }
+
+        function deleteVisitor(id) {
+            if(cards.some(c => c.visitorId === id && !c.returnDate)) { alert('Читач ще не повернув книгу!'); return; }
+            if(confirm('Видалити відвідувача?')) {
+                visitors = visitors.filter(v => v.id !== id);
+                localStorage.setItem('visitors', JSON.stringify(visitors)); renderVisitors();
+            }
+        }
+        window.onload = renderVisitors;
+    </script>
+</body>
+</html>

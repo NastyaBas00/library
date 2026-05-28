@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>LibManager Pro — Аналітика</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="main-header">
+            <div class="header-container">
+                <div class="brand"><div class="brand-logo"><i class="fa-solid fa-book"></i></div><span class="brand-name">LibManager <span class="accent-text">Pro</span></span></div>
+                <nav class="top-nav">
+                    <a href="main.html" class="nav-link">Головна</a>
+                    <a href="index.html" class="nav-link">Книжковий фонд</a>
+                    <a href="visitors.html" class="nav-link">Клієнтська база</a>
+                    <a href="cards.html" class="nav-link">Абонементи</a>
+                    <a href="stats.html" class="nav-link active">Аналітика</a>
+                </nav>
+                <div class="header-actions"><span class="system-badge">Вільний доступ</span></div>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="view-intro">
+                <div class="intro-text">
+                    <h1>Аналітичні показники</h1>
+                    <p>Автоматичні звіти за результатами читацької активності.</p>
+                </div>
+            </div>
+
+            <div class="stats-premium-grid">
+                <div class="stats-showcase-card">
+                    <h3><i class="fa-solid fa-fire" style="color:#f56565"></i> Найпопулярніші видання</h3>
+                    <p class="card-subtitle">Топ-5 книг за кількістю оформлених абонементів</p>
+                    <ul id="top-books" class="premium-stats-list"></ul>
+                </div>
+                
+                <div class="stats-showcase-card">
+                    <h3><i class="fa-solid fa-crown" style="color:#ecc94b"></i> Активні читачі</h3>
+                    <p class="card-subtitle">Топ-5 відвідувачів, що орендували найбільше книг</p>
+                    <ul id="top-visitors" class="premium-stats-list"></ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const books = JSON.parse(localStorage.getItem('books')) || [];
+        const visitors = JSON.parse(localStorage.getItem('visitors')) || [];
+        const cards = JSON.parse(localStorage.getItem('cards')) || [];
+
+        function renderStats() {
+            const bookCounts = {};
+            const visitorCounts = {};
+
+            cards.forEach(c => {
+                bookCounts[c.bookId] = (bookCounts[c.bookId] || 0) + 1;
+                visitorCounts[c.visitorId] = (visitorCounts[c.visitorId] || 0) + 1;
+            });
+
+            const topB = Object.keys(bookCounts).map(id => ({id: parseInt(id), count: bookCounts[id]})).sort((a,b)=>b.count-a.count).slice(0,5);
+            const topV = Object.keys(visitorCounts).map(id => ({id: parseInt(id), count: visitorCounts[id]})).sort((a,b)=>b.count-a.count).slice(0,5);
+
+            document.getElementById('top-books').innerHTML = topB.length ? topB.map(t => {
+                const title = books.find(b => b.id === t.id)?.title || 'Вилучена книга';
+                return `<li><span>${title}</span> <span class="stat-counter">${t.count} раз(и)</span></li>`;
+            }).join('') : '<li>Дані відсутні</li>';
+
+            document.getElementById('top-visitors').innerHTML = topV.length ? topV.map(t => {
+                const name = visitors.find(v => v.id === t.id)?.name || 'Анонім';
+                return `<li><span>${name}</span> <span class="stat-counter">${t.count} кн.</span></li>`;
+            }).join('') : '<li>Дані відсутні</li>';
+        }
+        window.onload = renderStats;
+    </script>
+</body>
+</html>
